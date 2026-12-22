@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0c1116;--panel:#151c24;--line:#2a3542;--txt:#eef2f6;--suave:#93a1b0;--live:#ff3b30;--lima:#c6ff3d}
 *{box-sizing:border-box}
@@ -53,8 +54,10 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
   <hr style="width:100%;border-color:var(--line)">
   <input id="codigo" placeholder="Código de la sala" maxlength="5" autocapitalize="characters">
   <select id="num"><option value="1">Cámara 1: portería izquierda</option><option value="2">Cámara 2: media cancha</option><option value="3">Cámara 3: portería derecha</option><option value="4">Cámara 4: banca y público</option></select>
+  <button id="bQR">Escanear QR (celular)</button>
+  <video id="lector" playsinline muted hidden style="width:100%;border-radius:8px"></video>
   <button id="bCam">Transmitir en vivo</button>
-  <button id="bCtl">Controlar solo el marcador</button>
+  <button id="bCtl">Controlar desde este teléfono</button>
 </section>
 
 <section id="camara" hidden>
@@ -64,7 +67,13 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
 
 <section id="control" class="col" hidden>
   <h2 id="ctlEstado">Conectando…</h2>
-  <button data-cmd="g0">Gol local</button><button data-cmd="g1">Gol visita</button><button data-cmd="reloj">Iniciar o pausar reloj</button>
+  <div class="g2">
+    <button data-cmd="c1">Cámara 1</button><button data-cmd="c2">Cámara 2</button><button data-cmd="c3">Cámara 3</button><button data-cmd="c4">Cámara 4</button>
+    <button data-cmd="g0">Gol local</button><button data-cmd="g1">Gol visita</button>
+    <button data-cmd="reloj">Iniciar o pausar reloj</button><button data-cmd="rep">Repetición</button>
+    <button data-cmd="p:">En juego</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button>
+    <button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Final del partido">Final</button>
+  </div>
 </section>
 
 <section id="director" hidden>
@@ -129,6 +138,14 @@ const despierto=()=>navigator.wakeLock?.request('screen').catch(()=>{});
 $('bCam').onclick=async()=>{
   const code=$('codigo').value.trim().toUpperCase(), n=+$('num').value;
   if(code.length<5) return alert('Escribe el código de 5 letras');
+  /* la transmisión empieza solo con el teléfono acostado */
+  try{await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape')}catch(e){}
+  const acostado=matchMedia('(orientation: landscape)');
+  if(!acostado.matches){
+    $('bCam').textContent='Gira tu teléfono (acostado)'; $('bCam').disabled=true;
+    await new Promise(ok=>{const t=setInterval(()=>{if(acostado.matches){clearInterval(t);ok()}},300)});
+    await new Promise(ok=>setTimeout(ok,700));
+  }
   let stream;
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:true});
@@ -162,7 +179,7 @@ $('bCam').onclick=async()=>{
 };
 
 /* ---------- DIRECTOR (computadora) ---------- */
-const cams={}; let activa=0, goles=[0,0], seg=0, corre=false, audio, salida;
+const cams={}, mandos=[]; let activa=0, goles=[0,0], seg=0, corre=false, audio, salida;
 
 $('bDir').onclick=()=>{
   ver('director'); despierto();
@@ -192,7 +209,16 @@ $('bDir').onclick=()=>{
     });
   });
   peer.on('connection',d=>{
-    if(d.metadata.control){d.on('data',m=>(m==='reloj'?$('bReloj'):document.querySelector('[data-g="'+m[1]+'"]')).click());return}
+    if(d.metadata.control){
+      d.on('open',()=>{mandos.push(d);d.send(activa)});
+      d.on('data',m=>{
+        if(m[0]==='c')elegir(+m[1]);
+        else if(m.startsWith('p:'))$('pantalla').value=m.slice(2);
+        else if(m==='rep')repetir();
+        else if(m==='reloj')$('bReloj').click();
+        else document.querySelector('[data-g="'+m[1]+'"]').click();
+      });
+      return}
     d.on('open',()=>{(cams[d.metadata.n]??={}).data=d; d.send(activa===d.metadata.n)});
     d.on('data',i=>{const c=cams[d.metadata.n]; if(c){c.info=i; if(activa===d.metadata.n)ponerZoom()}});
   });
@@ -209,6 +235,7 @@ $('bDir').onclick=()=>{
 
 function elegir(n){
   if(!cams[n]?.stream) return;
+  mandos.forEach(d=>d.open&&d.send(n));
   if(n!==activa){previa=activa;cambio=performance.now()}
   activa=n; audio.resume(); ponerZoom();
   for(const k in cams){
@@ -425,16 +452,33 @@ $('bCtl').onclick=()=>{
   const code=$('codigo').value.trim().toUpperCase(); if(code.length<5)return alert('Escribe el código de 5 letras');
   ver('control'); despierto();
   const peer=new Peer(); let d;
-  peer.on('open',()=>{d=peer.connect(PRE+code,{metadata:{control:true}});d.on('open',()=>$('ctlEstado').textContent='Control conectado');d.on('close',()=>$('ctlEstado').textContent='Desconectado, recarga la página')});
+  peer.on('open',()=>{d=peer.connect(PRE+code,{metadata:{control:true}});d.on('data',n=>[1,2,3,4].forEach(i=>document.querySelector('[data-cmd="c'+i+'"]').classList.toggle('go',i===n)));d.on('open',()=>$('ctlEstado').textContent='Control conectado');d.on('close',()=>$('ctlEstado').textContent='Desconectado, recarga la página')});
   peer.on('error',()=>$('ctlEstado').textContent='No se pudo conectar, recarga la página');
   document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>d?.open&&d.send(b.dataset.cmd));
 };
 if(location.hash){ /* entró por QR: solo cámara */
-  $('codigo').value=location.hash.slice(1); $('codigo').hidden=true; $('bDir').hidden=true; $('bCtl').hidden=true;
+  $('codigo').value=location.hash.slice(1); $('codigo').hidden=true; $('bDir').hidden=true;
 }else{ /* sin QR: director o control del marcador */
-  ['num','bCam'].forEach(i=>$(i).hidden=true);
+  ['codigo','num','bCam','bCtl'].forEach(i=>$(i).hidden=true);
 }
 document.querySelector('#inicio hr').hidden=true;
+if(location.hash) $('bQR').hidden=true;
+$('bQR').onclick=async()=>{
+  let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){return alert('Da permiso a la cámara para escanear')}
+  const v=$('lector'), c=document.createElement('canvas'), g=c.getContext('2d');
+  v.srcObject=st; v.hidden=false; $('bQR').hidden=true; await v.play();
+  const leer=()=>{
+    if(v.videoWidth){
+      c.width=v.videoWidth; c.height=v.videoHeight; g.drawImage(v,0,0);
+      const q=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      const code=q?.data.match(/#([A-Z0-9]{5})$/)?.[1];
+      if(code){st.getTracks().forEach(t=>t.stop());location.hash=code;location.reload();return}
+    }
+    requestAnimationFrame(leer);
+  };
+  leer();
+};
 </script>
 </body>
 </html>
