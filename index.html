@@ -49,6 +49,15 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
 #admin{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
 #admin div{display:grid;gap:4px}
 @media(max-width:900px){#admin{grid-template-columns:repeat(2,1fr)}}
+.ficha{display:grid;gap:6px;margin-top:12px;padding:10px;border-radius:8px;background:#0f151b;border-left:4px solid var(--lima)}
+.ficha.v{border-color:#4cc9ff}.ficha.a{border-color:#ffd23f}
+.ficha h3{margin:0;font:700 1.15rem 'Barlow Condensed',sans-serif}
+.ficha input,.ficha textarea{width:100%;resize:vertical}
+.vista{padding:0;overflow:hidden;border:4px solid var(--line)}
+.vista img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.vista img:not([src]){visibility:hidden}
+.vista span{display:block;padding:6px}
+.vista.go{border-color:var(--live);background:var(--live);color:#fff}
 </style>
 </head>
 <body>
@@ -76,11 +85,12 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
     <select id="rj" class="ancho"><option value="">Jugador (gol, tarjeta o sale)</option></select>
     <select id="re" class="ancho"><option value="">Jugador que entra</option></select>
     <button data-cmd="l:TARJETA AMARILLA">Amarilla</button><button data-cmd="l:TARJETA ROJA">Roja</button><button data-cmd="l:CAMBIO" class="ancho">Cambio</button>
-    <button data-cmd="c1">Cámara 1</button><button data-cmd="c2">Cámara 2</button><button data-cmd="c3">Cámara 3</button><button data-cmd="c4">Cámara 4</button>
+    <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button>
     <button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar al aire (2 toques)</button>
     <button data-cmd="g0">Gol local</button><button data-cmd="g1">Gol visita</button>
     <button data-cmd="reloj">Iniciar o pausar reloj</button><button data-cmd="rep">Repetición</button>
     <button data-cmd="p:">En juego</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button>
+    <button data-cmd="p:Alineaciones">Alineaciones y árbitros</button>
     <button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Final del partido">Final</button>
   </div>
 </section>
@@ -108,9 +118,12 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <select id="goleador" class="ancho"><option value="">Goleador (sin nombre)</option></select>
     </div></div>
     <div class="panel"><h2>Al aire</h2><div class="g2">
-      <select id="pantalla" class="ancho"><option value="">En juego</option><option>Pronto comenzamos</option><option>Medio tiempo</option><option>Final del partido</option><option>Alineaciones</option><option>Tabla de posiciones</option></select>
+      <select id="pantalla" class="ancho"><option value="">En juego</option><option>Pronto comenzamos</option><option>Medio tiempo</option><option>Final del partido</option><option value="Alineaciones">Alineaciones y árbitros</option></select>
       <select id="pip" class="ancho"><option value="0">Sin cuadro pequeño</option><option value="1">Cuadro: cámara 1</option><option value="2">Cuadro: cámara 2</option><option value="3">Cuadro: cámara 3</option><option value="4">Cuadro: cámara 4</option></select>
       <label class="ancho">Zoom <input type="range" id="zoom" min="1" max="1" step="0.1" value="1" disabled></label>
+      <select id="espera" class="ancho" aria-label="Repetición automática"><option value="10">Repetición sola: a los 10 s</option><option value="15">Repetición sola: a los 15 s</option><option value="20" selected>Repetición sola: a los 20 s</option><option value="30">Repetición sola: a los 30 s</option><option value="0">Repetición manual</option></select>
+      <label>Segundos <select id="dur"><option>5</option><option selected>8</option><option>10</option><option>15</option></select></label>
+      <label>Velocidad <select id="vel"><option value="0.25">0.25x</option><option value="0.5" selected>0.5x</option><option value="0.75">0.75x</option><option value="1">1x</option></select></label>
       <button id="bRep">Repetición (R)</button><button id="bJugada">Guardar jugada (G)</button>
     </div></div>
     <div class="panel"><h2>Letreros</h2><div class="g2">
@@ -118,10 +131,18 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <select id="entra" class="ancho"><option value="">Jugador que entra (solo cambios)</option></select>
       <button data-l="TARJETA AMARILLA" data-c="#ffd23f">Amarilla</button><button data-l="TARJETA ROJA" data-c="#ff6b60">Roja</button><button data-l="CAMBIO" data-c="#c6ff3d" class="ancho">Cambio</button>
     </div></div>
-    <details class="panel"><summary>Jugadores (escríbelos aquí) y tabla</summary><div class="g2">
-      <textarea id="aliA" rows="6" placeholder="Jugadores local, uno por línea"></textarea><textarea id="aliB" rows="6" placeholder="Jugadores visita, uno por línea"></textarea>
-      <textarea id="tabla" class="ancho" rows="5" placeholder="Tabla, una línea por equipo: Nombre, partidos, puntos"></textarea>
-    </div></details>
+    <details class="panel" open><summary>Equipos y árbitros</summary>
+      <div class="ficha"><h3>Equipo local</h3>
+        <input id="dtA" placeholder="Director técnico (DT)">
+        <textarea id="aliA" rows="7" placeholder="Un jugador por línea, ejemplo:&#10;10 Juan Pérez"></textarea></div>
+      <div class="ficha v"><h3>Equipo visita</h3>
+        <input id="dtB" placeholder="Director técnico (DT)">
+        <textarea id="aliB" rows="7" placeholder="Un jugador por línea, ejemplo:&#10;9 Luis Gómez"></textarea></div>
+      <div class="ficha a"><h3>Árbitros</h3>
+        <input id="arbC" placeholder="Árbitro central">
+        <input id="arbB1" placeholder="Bandera 1"><input id="arbB2" placeholder="Bandera 2"></div>
+      <textarea id="tabla" hidden></textarea>
+    </details>
     <details class="panel"><summary>Sonido</summary><div class="g2">
       <button id="bMic" class="ancho">Activar micrófono del narrador</button>
       <label class="ancho">Sonido de gol <input type="file" accept="audio/*" id="sGol"></label>
@@ -129,6 +150,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <button id="bMus" class="ancho">Poner o quitar música</button>
     </div></details>
     <details class="panel"><summary>Logos y anuncios</summary><div class="g2">
+      <label class="ancho">Logo del torneo <input type="file" accept="image/*" id="logoT"></label>
       <label class="ancho">Logo local <input type="file" accept="image/*" id="logoA"></label>
       <label class="ancho">Logo visita <input type="file" accept="image/*" id="logoB"></label>
       <label class="ancho">Anuncios <input type="file" accept="image/*" id="ads" multiple></label>
@@ -231,7 +253,7 @@ $('bDir').onclick=()=>{
   });
   peer.on('connection',d=>{
     if(d.metadata.control){
-      d.on('open',()=>{mandos.push(d);d.send(activa);d.send({p:plantilla()})});
+      d.on('open',()=>{mandos.push(d);d.send(activa);d.send({p:plantilla(),dt:tecnicos()})});
       d.on('data',m=>{
         if(typeof m==='object'){
           if(m.c[0]==='g'){$('goleador').value=m.j; document.querySelector('[data-g="'+m.c[1]+'"]').click()}
@@ -250,6 +272,17 @@ $('bDir').onclick=()=>{
     d.on('data',i=>{const c=cams[d.metadata.n]; if(c){c.info=i; if(activa===d.metadata.n)ponerZoom()}});
   });
   setInterval(()=>{if(corre)seg++},1000);
+  const mini=document.createElement('canvas'); mini.width=192; mini.height=108;
+  setInterval(()=>{ /* miniaturas para el celular de control */
+    if(!mandos.some(d=>d.open))return;
+    const g=mini.getContext('2d'), v={};
+    for(const n in cams){
+      const x=cams[n].video; if(!x?.videoWidth)continue;
+      g.fillStyle='#000'; g.fillRect(0,0,192,108); encajar(g,x,0,0,192,108);
+      v[n]=mini.toDataURL('image/jpeg',.5);
+    }
+    mandos.forEach(d=>d.open&&d.send({v}));
+  },800);
   setInterval(()=>{for(const n in cams){
     const c=cams[n]; if(!c.video)continue;
     const ok=c.video.currentTime!==c.antes; c.antes=c.video.currentTime;
@@ -290,7 +323,7 @@ function elegir(n){
   }
 }
 
-const logos=[null,null]; let ads=[], verAds=true, fiesta=0, frames=[], rep=null, ultimo=0;
+const logos=[null,null,null]; let ads=[], verAds=true, fiesta=0, frames=[], rep=null, ultimo=0;
 const img=f=>{const i=new Image();i.src=URL.createObjectURL(f);return i};
 function encajar(g,m,x,y,W,H){
   const mw=m.videoWidth||m.width, mh=m.videoHeight||m.height;
@@ -309,12 +342,12 @@ $('zoom').oninput=e=>cams[activa]?.data?.send({zoom:+e.target.value});
 function bajar(partes,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(partes,{type:'video/webm'}));a.download=nombre;a.click()}
 function clip(f,nombre){
   if(clipando||f.length<16)return;
-  clipando=true; rep={f,t:performance.now()};
+  clipando=true; barrido=performance.now(); rep={f,t:barrido};
   const s=$('programa').captureStream(30); s.addTrack(salida.stream.getAudioTracks()[0].clone());
-  const m=new MediaRecorder(s), partes=[];
+  const m=new MediaRecorder(s), partes=[]; recClip=m;
   m.ondataavailable=e=>partes.push(e.data);
   m.onstop=()=>{bajar(partes,nombre);clipando=false};
-  m.start(); setTimeout(()=>m.stop(),f.length/7.5*1000);
+  m.start(); setTimeout(()=>{if(m.state==='recording')m.stop()},f.length/(15*$('vel').value)*1000);
 }
 const guardar=()=>clip(frames.slice(),'jugada-'+Date.now()+'.webm');
 $('bJugada').onclick=guardar;
@@ -324,14 +357,36 @@ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{
   letrero={t,c:b.dataset.c,fin:performance.now()+6000};
   $('jugador').value=$('entra').value='';
 });
-function repetir(){ if(!rep&&frames.length>15) rep={f:frames.slice(),t:performance.now()} }
+let golGuardado=null, barrido=-9999;
+let relojRep;
+function cancelarAuto(){clearInterval(relojRep);$('bRep').textContent='Repetición (R)'}
+function programar(){
+  cancelarAuto();
+  let quedan=+$('espera').value; if(!quedan)return;
+  const paso=()=>{
+    if(quedan<=0){ if(!rep&&!clipando){cancelarAuto();repetir()} return }
+    $('bRep').textContent='Repetición en '+quedan--+' s';
+  };
+  paso(); relojRep=setInterval(paso,1000);
+}
+$('espera').onchange=()=>{if($('espera').value==='0')cancelarAuto()};
+let recClip;
+function salir(){rep=null;barrido=performance.now();if(recClip?.state==='recording')recClip.stop()}
+function repetir(){
+  if(rep){salir();return}
+  cancelarAuto();
+  if(golGuardado&&performance.now()-golGuardado.cuando<120000){
+    if(!clipando){clip(golGuardado.f,golGuardado.nom);golGuardado=null}
+  }else if(frames.length>15){barrido=performance.now();rep={f:frames.slice(-15*$('dur').value),t:barrido}}
+}
 
 function dibujar(){
   const c=$('programa'), g=c.getContext('2d'), ahora=performance.now();
   g.fillStyle='#000'; g.fillRect(0,0,1280,720);
   if(rep){
-    const i=Math.floor((ahora-rep.t)/1000*7.5);
-    if(i>=rep.f.length) rep=null; else encajar(g,rep.f[i],0,0,1280,720);
+    const i=Math.floor((ahora-rep.t)/1000*15*$('vel').value);
+    if(i>=rep.f.length){rep=null;barrido=ahora}
+    else{const z=1+.12*i/rep.f.length; encajar(g,rep.f[i],640-640*z,360-360*z,1280*z,720*z)}
   }
   if(!rep){
     const v=cams[activa]?.video;
@@ -341,27 +396,28 @@ function dibujar(){
       g.globalAlpha=ant?a:1; encajar(g,v,0,0,1280,720); g.globalAlpha=1;
       if(ahora-ultimo>66){ /* guarda los ultimos 8 segundos */
         ultimo=ahora;
-        createImageBitmap(c,{resizeWidth:640,resizeHeight:360}).then(b=>{frames.push(b);if(frames.length>120)frames.shift()});
+        createImageBitmap(c,{resizeWidth:640,resizeHeight:360}).then(b=>{frames.push(b);if(frames.length>225)frames.shift()});
       }
     }
   }
   g.textBaseline='middle'; g.textAlign='center';
   const F="'Barlow Condensed',system-ui";
-  caja(g,30,28,560,68,'#07140fe6');
+  caja(g,345,18,590,46,'#fff');
   [$('eqA').value,$('eqB').value].forEach((n,k)=>{
-    const x=k?385:40;
-    if(logos[k]) encajar(g,logos[k],x,36,52,52);
-    g.fillStyle='#fff'; g.font='700 34px '+F; g.fillText(n.toUpperCase(),x+(logos[k]?110:80),63,logos[k]?105:150);
+    const x=k?710:405;
+    if(logos[k]) encajar(g,logos[k],k?882:350,19,48,44);
+    g.fillStyle='#07140f'; g.font='700 27px '+F; g.fillText(n.toUpperCase(),x+82,42,165);
   });
-  caja(g,230,34,130,56,'#c6ff3d');
-  g.fillStyle='#0b1a05'; g.font='700 44px '+F; g.fillText(goles[0]+' - '+goles[1],295,64);
-  caja(g,600,34,120,56,'#fff'); g.fillStyle='#07140f';
-  g.fillText(String(seg/60|0).padStart(2,'0')+':'+String(seg%60).padStart(2,'0'),660,64);
-  caja(g,1100,34,150,50,rep?'#c6ff3d':'#ff3b30');
-  g.fillStyle=rep?'#0b1a05':'#fff'; g.font='700 28px '+F; g.fillText(rep?'REPETICIÓN':'EN VIVO',1175,61);
+  caja(g,575,14,130,54,'#178a3a');
+  g.fillStyle='#fff'; g.font='700 40px '+F; g.fillText(goles[0]+' - '+goles[1],640,43);
+  caja(g,595,66,90,30,'#07140f'); g.fillStyle='#c6ff3d'; g.font='700 24px '+F;
+  g.fillText(String(seg/60|0).padStart(2,'0')+':'+String(seg%60).padStart(2,'0'),640,82);
+  caja(g,24,18,150,40,rep?'#178a3a':'#ff3b30');
+  g.fillStyle='#fff'; g.font='700 26px '+F; g.fillText(rep?'REPLAY':'EN VIVO',99,39);
+  if(logos[2]) encajar(g,logos[2],1125,12,135,100);
   if(verAds&&ads.length){
     const a=ads[Math.floor(ahora/8000)%ads.length];
-    caja(g,970,580,280,110,'#fffffff0'); encajar(g,a,980,590,260,90);
+    caja(g,1138,122,110,110,'#fffffff0'); encajar(g,a,1143,127,100,100);
   }
   const chica=cams[$('pip').value]?.video;
   if(chica&&!rep){caja(g,26,476,328,188,'#fff');encajar(g,chica,30,480,320,180)}
@@ -375,13 +431,25 @@ function dibujar(){
     g.fillStyle='#fff';
     if(P==='Alineaciones'){
       ['A','B'].forEach((l,k)=>{
-        const x=k?930:350; g.font='700 46px '+F; g.fillText($('eq'+l).value.toUpperCase(),x,200,500);
-        g.font='500 32px '+F; lineas('ali'+l).slice(0,12).forEach((j,i)=>g.fillText(j,x,255+i*37,500));
+        const x=k?660:60, col=k?'#4cc9ff':'#c6ff3d', js=lineas('ali'+l).slice(0,18);
+        const dos=js.length>9, filas=dos?Math.ceil(js.length/2):js.length||1, h=Math.min(36,296/filas), an=dos?270:540;
+        caja(g,x,165,560,432,'#10261cf0'); caja(g,x,165,560,70,col);
+        if(logos[k]) encajar(g,logos[k],x+12,171,58,58);
+        g.fillStyle='#07140f'; g.font='700 44px '+F; g.fillText($('eq'+l).value.toUpperCase(),x+295,202,430);
+        g.textAlign='left';
+        js.forEach((n,i)=>{
+          const m=n.match(/^(\d+)[\s.\-]+(.*)/), cx=x+10+(dos&&i>=filas?an:0), y=242+(i%filas)*h;
+          g.font='700 '+Math.min(28,h*.8|0)+'px '+F;
+          g.fillStyle=col; g.fillText(m?m[1]:'•',cx+12,y+h/2);
+          g.fillStyle='#fff'; g.fillText(m?m[2]:n,cx+56,y+h/2,an-64);
+        });
+        g.textAlign='center';
+        if($('dt'+l).value){caja(g,x+10,546,540,42,'#07140f'); g.fillStyle=col; g.font='700 30px '+F; g.fillText('DT: '+$('dt'+l).value,x+280,568,520)}
       });
-    }else if(P.startsWith('Tabla')){
-      g.font='700 34px '+F;
-      [['Equipo','PJ','PTS'],...lineas('tabla').map(t=>t.split(','))].slice(0,12).forEach((f,i)=>{
-        const y=200+i*44; g.fillText(f[0]||'',440,y,500); g.fillText(f[1]||'',820,y); g.fillText(f[2]||'',940,y);
+      [['BANDERA 1','arbB1',60],['ÁRBITRO CENTRAL','arbC',454],['BANDERA 2','arbB2',848]].forEach(([t,id,x])=>{
+        caja(g,x,610,372,96,'#10261cf0'); caja(g,x,610,372,36,'#ffd23f');
+        g.fillStyle='#07140f'; g.font='700 26px '+F; g.fillText(t,x+186,629);
+        g.fillStyle='#fff'; g.font='700 36px '+F; g.fillText($(id).value||'Por confirmar',x+186,677,350);
       });
     }else{
     if(!P.startsWith('Pronto')){g.font='500 28px '+F; anotaron.slice(-8).forEach((a,i)=>g.fillText(a.t,a.k==1?960:320,575+(i%4)*32))}
@@ -395,13 +463,36 @@ function dibujar(){
     }
   }
   if(ahora<fiesta){
-    caja(g,240,520,700,140,'#c6ff3df2'); g.fillStyle='#0b1a05';
-    g.font='700 110px '+F; g.fillText('¡GOOOL!',590,575);
-    g.font='700 36px '+F; g.fillText(anotaron.at(-1)?.t||'',590,638,660);
+    const t=(ahora-fiesta+4000)/1000, entra=1-Math.pow(1-Math.min(1,t/.45),3), pulso=1+Math.sin(t*9)*.05;
+    for(let i=0;i<90;i++){ /* confeti */
+      g.fillStyle=['#c6ff3d','#ffd23f','#4cc9ff','#fff','#ff3b30'][i%5];
+      g.fillRect((i*137)%1280+Math.sin(t*3+i)*20,(i*53+t*(180+i%7*40))%760-30,9,16);
+    }
+    g.save(); g.translate(-1280*(1-entra),0);
+    g.fillStyle='#07140ff2'; g.fillRect(0,455,1280,215);
+    g.fillStyle='#c6ff3d'; g.fillRect(0,455,1280,12); g.fillRect(0,658,1280,12);
+    g.translate(640,540); g.scale(pulso,pulso); g.font='700 140px '+F; g.fillText('¡GOOOOL!',0,0);
+    g.restore();
+    g.fillStyle='#fff'; g.font='700 44px '+F; if(entra===1)g.fillText(anotaron.at(-1)?.t||'',640,630,1100);
+  }
+  if(rep){
+    g.fillStyle='#000'; g.fillRect(0,660,1280,60);
+    g.fillStyle='#c6ff3d'; g.fillRect(0,655,1280,5); g.font='700 36px '+F; g.fillText('REPETICIÓN '+$('vel').value+'x',640,691);
+  }
+  const b=(ahora-barrido)/700;
+  if(b<1&&logos[2]){
+    g.globalAlpha=Math.min(1,(1-Math.abs(b-.5)*2)*2.5);
+    g.fillStyle='#fff'; g.fillRect(0,0,1280,720); encajar(g,logos[2],340,100,600,520); g.globalAlpha=1;
+  }else if(b<1){
+    const x=-1700+b*3200;
+    [['#4cc9ff',-90],['#c6ff3d',0]].forEach(([c,d])=>{
+      g.fillStyle=c; g.beginPath(); g.moveTo(x+d+200,0); g.lineTo(x+d+1500,0); g.lineTo(x+d+1300,720); g.lineTo(x+d,720); g.fill();
+    });
+    g.fillStyle='#07140f'; g.font='700 110px '+F; g.fillText('REPETICIÓN',x+750,360);
   }
   requestAnimationFrame(dibujar);
 }
-['A','B'].forEach((l,k)=>$('logo'+l).onchange=e=>{
+['A','B','T'].forEach((l,k)=>$('logo'+l).onchange=e=>{
   const f=e.target.files[0]; if(!f)return;
   const i=img(f); i.onload=()=>{
     const c=document.createElement('canvas'), z=Math.min(1,300/Math.max(i.width,i.height));
@@ -422,7 +513,7 @@ document.onkeydown=e=>{
 document.querySelectorAll('[data-g]').forEach(b=>b.onclick=e=>{
   const k=b.dataset.g;
   if(e.shiftKey){
-      goles[k]=Math.max(0,goles[k]-1);
+      goles[k]=Math.max(0,goles[k]-1); cancelarAuto(); golGuardado=null;
       const i=anotaron.map(a=>a.k).lastIndexOf(k); if(i>=0)anotaron.splice(i,1); salvar();
     }
   else{
@@ -430,7 +521,7 @@ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=e=>{
     const q=$('goleador').value, m=(seg/60|0)+1;
     anotaron.push({k,t:(q||(k==1?$('eqB').value:$('eqA').value))+" "+m+"'"}); $('goleador').value=''; sonarGol(); salvar();
     const f=frames.slice(), nom='gol-'+goles[0]+'-'+goles[1]+'.webm';
-    setTimeout(()=>clip(f,nom),4000);
+    golGuardado={f:f.slice(-15*$('dur').value),nom,cuando:performance.now()}; programar();
   }
 });
 $('bCero').onclick=()=>{if(clic2($('bCero'))){goles=[0,0];anotaron=[];salvar()}};
@@ -461,7 +552,7 @@ $('bGrab').onclick=()=>{
 };
 window.onbeforeunload=e=>{if(rec?.state==='recording')e.preventDefault()};
 let anotaron=[], mic, gol, musica;
-const campos=['eqA','eqB','aliA','aliB','tabla'];
+const campos=['eqA','eqB','aliA','aliB','tabla','dtA','dtB','arbC','arbB1','arbB2'];
 const lineas=id=>$(id).value.split('\n').map(t=>t.trim()).filter(Boolean);
 function clic2(b){ /* pide un segundo clic para evitar errores */
   if(b.dataset.seguro){clearTimeout(+b.dataset.seguro);b.dataset.seguro='';b.textContent=b.dataset.txt;return true}
@@ -472,21 +563,27 @@ function salvar(){
   try{localStorage.setItem('partido',JSON.stringify({t:campos.map(i=>$(i).value),logos:logos.map(l=>l?.toDataURL()),goles,seg,anotaron}))}catch(e){}
 }
 function opciones(sel,lista){
-  sel.length=1;
-  lista.forEach(([eq,j])=>sel.add(new Option(j+' ('+eq+')',j)));
+  while(sel.children.length>1) sel.lastChild.remove();
+  let grupo;
+  lista.forEach(([eq,j])=>{
+    if(grupo?.label!==eq){grupo=document.createElement('optgroup');grupo.label=eq;sel.append(grupo)}
+    grupo.append(new Option(j,j));
+  });
 }
+function tecnicos(){return ['A','B'].filter(l=>$('dt'+l).value.trim()).map(l=>[$('eq'+l).value,'DT '+$('dt'+l).value.trim()])}
 function plantilla(){
   return ['A','B'].flatMap(l=>lineas('ali'+l).map(j=>[$('eq'+l).value,j]));
 }
 function llenar(){
   const p=plantilla();
-  ['goleador','jugador','entra'].forEach(i=>opciones($(i),p));
-  mandos.forEach(d=>d.open&&d.send({p}));
+  const dt=tecnicos();
+  opciones($('goleador'),p); opciones($('entra'),p); opciones($('jugador'),[...p,...dt].sort((a,b)=>a[0].localeCompare(b[0])));
+  mandos.forEach(d=>d.open&&d.send({p,dt}));
 }
 try{
   const d=JSON.parse(localStorage.getItem('partido'));
   if(d){
-    campos.forEach((i,n)=>$(i).value=d.t[n]); goles=d.goles; seg=d.seg; anotaron=d.anotaron;
+    campos.forEach((i,n)=>$(i).value=d.t[n]||''); goles=d.goles; seg=d.seg; anotaron=d.anotaron;
     d.logos.forEach((u,k)=>{if(!u)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);logos[k]=c};i.src=u});
   }
 }catch(e){}
@@ -520,7 +617,8 @@ $('bCtl').onclick=()=>{
   ver('control'); despierto();
   const peer=new Peer(); let d;
   peer.on('open',()=>{d=peer.connect(PRE+code,{metadata:{control:true}});d.on('data',n=>{
-    if(n?.p){opciones($('rj'),n.p);opciones($('re'),n.p)}
+    if(n?.v){[1,2,3,4].forEach(i=>{const m=document.querySelector('[data-cmd="c'+i+'"] img');n.v[i]?m.src=n.v[i]:m.removeAttribute('src')})}
+    else if(n?.p){opciones($('rj'),[...n.p,...n.dt].sort((a,b)=>a[0].localeCompare(b[0])));opciones($('re'),n.p)}
     else [1,2,3,4].forEach(i=>document.querySelector('[data-cmd="c'+i+'"]').classList.toggle('go',i===n));
   });d.on('open',()=>$('ctlEstado').textContent='Control conectado');d.on('close',()=>$('ctlEstado').textContent='Desconectado, recarga la página')});
   peer.on('error',()=>$('ctlEstado').textContent='No se pudo conectar, recarga la página');
