@@ -58,6 +58,11 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
 .vista img:not([src]){visibility:hidden}
 .vista span{display:block;padding:6px}
 .vista.go{border-color:var(--live);background:var(--live);color:#fff}
+#control{max-width:480px;margin:auto}
+.bloque{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+#control button,#control select{min-height:52px}
+#control .vista{min-height:0}
+#ctlEstado{text-align:center;color:var(--lima);font-weight:600}
 </style>
 </head>
 <body>
@@ -79,21 +84,19 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
   <video id="vista" autoplay muted playsinline></video>
 </section>
 
-<section id="control" class="col" hidden>
-  <h2 id="ctlEstado">Conectando…</h2>
-  <div class="g2">
+<section id="control" hidden>
+  <p id="ctlEstado">Conectando…</p>
+  <div class="bloque"><h2>Cámaras</h2><div class="g2">
+    <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button><button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar (2 toques)</button>
+  </div></div>
+  <div class="bloque"><h2>Gol y jugadores</h2><div class="g2">
     <select id="rj" class="ancho"><option value="">Jugador (gol, tarjeta o sale)</option></select>
-    <select id="re" class="ancho"><option value="">Jugador que entra</option></select>
-    <button data-cmd="l:TARJETA AMARILLA">Amarilla</button><button data-cmd="l:TARJETA ROJA">Roja</button><button data-cmd="l:CAMBIO" class="ancho">Cambio</button>
-    <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button>
-    <button data-cmd="ad" class="ancho">Mostrar siguiente anuncio</button>
-    <button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar al aire (2 toques)</button>
-    <button data-cmd="g0">Gol local</button><button data-cmd="g1">Gol visita</button>
-    <button data-cmd="reloj">Iniciar o pausar reloj</button><button data-cmd="rep">Repetición</button>
-    <button data-cmd="p:">En juego</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button>
-    <button data-cmd="p:Alineaciones">Alineaciones y árbitros</button>
-    <button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Final del partido">Final</button>
-  </div>
+    <button data-cmd="g0" class="go">Gol local</button><button data-cmd="g1" class="go">Gol visita</button><button data-cmd="rep" class="ancho">Repetición / salir</button><button data-cmd="l:TARJETA AMARILLA" style="background:#ffd23f;color:#111">Amarilla</button><button data-cmd="l:TARJETA ROJA" style="background:#d92d20;color:#fff">Roja</button>
+    <select id="re" class="ancho"><option value="">Jugador que entra</option></select><button data-cmd="l:CAMBIO" class="ancho">Cambio</button>
+  </div></div>
+  <div class="bloque"><h2>Reloj y pantallas</h2><div class="g2">
+    <button data-cmd="reloj" class="ancho">Iniciar o pausar reloj</button><button data-cmd="p:">En juego</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button><button data-cmd="p:Alineaciones">Alineaciones y árbitros</button><button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Final del partido">Final</button><button data-cmd="ad">Siguiente anuncio</button>
+  </div></div>
 </section>
 
 <section id="director" hidden>
@@ -116,6 +119,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <button id="bReloj">Iniciar reloj</button><button id="bCero">Marcador a 0</button>
       <input id="min" type="number" min="0" max="130" placeholder="Minuto"><button id="bMin">Poner minuto</button>
       <button id="bTiempo" class="ancho">Reiniciar tiempo</button>
+      <button id="bNuevo" class="ancho">Partido nuevo</button>
       <select id="goleador" class="ancho"><option value="">Goleador (sin nombre)</option></select>
     </div></div>
     <div class="panel"><h2>Al aire</h2><div class="g2">
@@ -430,12 +434,17 @@ function dibujar(){
     caja(g,380,608,560,76,letrero.c); g.fillStyle='#07140f'; g.font='700 36px '+F; g.fillText(letrero.t.toUpperCase(),660,648,530);
   }
   const P=$('pantalla').value;
+  if(P!==antesP){antesP=P; inicioP=ahora}
+  /* 0 = todavía no entra, 1 = ya entró; "desde" en segundos */
+  const entrada=desde=>{const p=Math.max(0,Math.min(1,((ahora-inicioP)/1000-desde)/.6));return 1-Math.pow(1-p,3)};
   if(P){
     g.fillStyle='#07140ff5'; g.fillRect(0,0,1280,720);
     g.fillStyle='#c6ff3d'; g.font='700 80px '+F; g.fillText(P.toUpperCase(),640,120);
     g.fillStyle='#fff';
     if(P==='Alineaciones'){
+      const paso=.7, total=['A','B'].map(l=>lineas('ali'+l).slice(0,18).length);
       ['A','B'].forEach((l,k)=>{
+        const turnoEq=k?total[0]+1:0; /* lugar en la fila de presentacion */
         const x=k?660:60, col=k?'#4cc9ff':'#c6ff3d', js=lineas('ali'+l).slice(0,18);
         const dos=js.length>9, filas=dos?Math.ceil(js.length/2):js.length||1, h=Math.min(36,296/filas), an=dos?270:540;
         caja(g,x,165,560,432,'#10261cf0'); caja(g,x,165,560,70,col);
@@ -445,16 +454,27 @@ function dibujar(){
         js.forEach((n,i)=>{
           const m=n.match(/^(\d+)[\s.\-]+(.*)/), cx=x+10+(dos&&i>=filas?an:0), y=242+(i%filas)*h;
           g.font='700 '+Math.min(28,h*.8|0)+'px '+F;
+          const desde=.8+(turnoEq+i)*paso, e=entrada(desde);
+          if(!e)return;
+          g.save(); g.globalAlpha=e; g.translate((1-e)*(k?260:-260),0);
+          if((ahora-inicioP)/1000-desde<paso){caja(g,cx+2,y,an-4,h,col+'66')}
           g.fillStyle=col; g.fillText(m?m[1]:'•',cx+12,y+h/2);
           g.fillStyle='#fff'; g.fillText(m?m[2]:n,cx+56,y+h/2,an-64);
+          g.restore();
         });
         g.textAlign='center';
+        g.globalAlpha=entrada(.8+(turnoEq+js.length)*paso);
         if($('dt'+l).value){caja(g,x+10,546,540,42,'#07140f'); g.fillStyle=col; g.font='700 30px '+F; g.fillText('DT: '+$('dt'+l).value,x+280,568,520)}
+        g.globalAlpha=1;
       });
-      [['BANDERA 1','arbB1',60],['ÁRBITRO CENTRAL','arbC',454],['BANDERA 2','arbB2',848]].forEach(([t,id,x])=>{
+      [['BANDERA 1','arbB1',60],['ÁRBITRO CENTRAL','arbC',454],['BANDERA 2','arbB2',848]].forEach(([t,id,x],n)=>{
+        const e=entrada(.8+(total[0]+total[1]+2+n)*paso);
+        if(!e)return;
+        g.save(); g.globalAlpha=e; g.translate(0,(1-e)*90);
         caja(g,x,610,372,96,'#10261cf0'); caja(g,x,610,372,36,'#ffd23f');
         g.fillStyle='#07140f'; g.font='700 26px '+F; g.fillText(t,x+186,629);
         g.fillStyle='#fff'; g.font='700 36px '+F; g.fillText($(id).value||'Por confirmar',x+186,677,350);
+        g.restore();
       });
     }else{
     if(!P.startsWith('Pronto')){g.font='500 28px '+F; anotaron.slice(-8).forEach((a,i)=>g.fillText(a.t,a.k==1?960:320,575+(i%4)*32))}
@@ -472,6 +492,11 @@ function dibujar(){
     const f=$('adTam').value==='f';
     if(f){g.fillStyle='#fff';g.fillRect(0,0,1280,720);encajar(g,anun.img,40,40,1200,640)}
     else{caja(g,210,420,860,285,'#fffffff5');encajar(g,anun.img,225,430,830,265)}
+  }
+  if(sinSenal&&!rep&&!$('pantalla').value){
+    g.fillStyle='#07140f'; g.fillRect(0,100,1280,620);
+    if(logos[2]) encajar(g,logos[2],490,150,300,260);
+    g.fillStyle='#c6ff3d'; g.font='700 90px '+F; g.fillText('VOLVEMOS ENSEGUIDA',640,500);
   }
   if(ahora<fiesta){
     const t=(ahora-fiesta+4000)/1000, entra=1-Math.pow(1-Math.min(1,t/.45),3), pulso=1+Math.sin(t*9)*.05;
@@ -511,7 +536,13 @@ function dibujar(){
     logos[k]=c; salvar();
   };
 });
-let anun=null, turno=0;
+let antesP='', inicioP=0;
+let anun=null, turno=0, sinSenal=false, huboSenal=false, fallas=0, visto=-1;
+setInterval(()=>{ /* revisa la cámara que está al aire */
+  const v=cams[activa]?.video, t=v?.videoWidth?v.currentTime:-1;
+  if(t>=0&&t!==visto){fallas=0;huboSenal=true}else fallas++;
+  visto=t; sinSenal=huboSenal&&fallas>=3;
+},1000);
 function anuncio(i){
   if(!ads.length)return;
   if(i===undefined)i=turno%ads.length;
@@ -564,6 +595,11 @@ document.querySelectorAll('[data-g]').forEach(b=>b.onclick=e=>{
   }
 });
 $('bCero').onclick=()=>{if(clic2($('bCero'))){goles=[0,0];anotaron=[];salvar()}};
+$('bNuevo').onclick=()=>{
+  if(!clic2($('bNuevo')))return;
+  goles=[0,0]; anotaron=[]; seg=0; corre=false; golGuardado=null; letrero=null; fiesta=0;
+  cancelarAuto(); quitarAnuncio(); $('bReloj').textContent='Iniciar reloj'; $('pantalla').value=''; salvar();
+};
 $('bTiempo').onclick=()=>{if(clic2($('bTiempo'))){seg=0;salvar()}};
 $('bMin').onclick=()=>{const m=$('min').value;if(m!==''){seg=Math.max(0,Math.floor(m))*60;salvar()}};
 $('bReloj').onclick=()=>{corre=!corre;$('bReloj').textContent=corre?'Pausar reloj':'Iniciar reloj'};
