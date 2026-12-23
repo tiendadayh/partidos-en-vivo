@@ -86,6 +86,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
     <select id="re" class="ancho"><option value="">Jugador que entra</option></select>
     <button data-cmd="l:TARJETA AMARILLA">Amarilla</button><button data-cmd="l:TARJETA ROJA">Roja</button><button data-cmd="l:CAMBIO" class="ancho">Cambio</button>
     <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button>
+    <button data-cmd="ad" class="ancho">Mostrar siguiente anuncio</button>
     <button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar al aire (2 toques)</button>
     <button data-cmd="g0">Gol local</button><button data-cmd="g1">Gol visita</button>
     <button data-cmd="reloj">Iniciar o pausar reloj</button><button data-cmd="rep">Repetición</button>
@@ -149,14 +150,21 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <label class="ancho">Música <input type="file" accept="audio/*" id="sMus"></label>
       <button id="bMus" class="ancho">Poner o quitar música</button>
     </div></details>
-    <details class="panel"><summary>Logos y anuncios</summary><div class="g2">
+    <details class="panel"><summary>Logos</summary><div class="g2">
       <label class="ancho">Logo del torneo <input type="file" accept="image/*" id="logoT"></label>
       <label class="ancho">Logo local <input type="file" accept="image/*" id="logoA"></label>
       <label class="ancho">Logo visita <input type="file" accept="image/*" id="logoB"></label>
-      <label class="ancho">Anuncios <input type="file" accept="image/*" id="ads" multiple></label>
-      <button id="bAds" class="ancho">Ocultar anuncios</button>
+      
+      
     </div></details>
     <details class="panel" open><summary>Conectar celulares (QR)</summary><div id="qr"></div></details>
+  <div class="panel" id="pAds"><h2>Patrocinadores</h2><div class="g2">
+      <label class="ancho">Sube los anuncios <input type="file" accept="image/*,video/*" id="ads" multiple></label>
+      <label>Duración <select id="adSeg"><option value="0">Video completo</option><option value="5">5 segundos</option><option value="10" selected>10 segundos</option><option value="15">15 segundos</option><option value="20">20 segundos</option><option value="30">30 segundos</option></select></label>
+      <label>Tamaño <select id="adTam"><option value="g">Grande abajo</option><option value="f">Pantalla completa</option></select></label>
+      <div id="adLista" class="ancho g2"></div>
+      <button id="bAds" class="ancho">Quitar anuncio</button>
+    </div></div>
   </aside>
 </div>
 </section>
@@ -259,6 +267,7 @@ $('bDir').onclick=()=>{
           if(m.c[0]==='g'){$('goleador').value=m.j; document.querySelector('[data-g="'+m.c[1]+'"]').click()}
           else{$('jugador').value=m.j; $('entra').value=m.e; document.querySelector('[data-l="'+m.c.slice(2)+'"]').click()}
         }
+        else if(m==='ad')anuncio();
         else if(m==='mudo')$('m'+activa)?.click();
         else if(m==='fuera')$('x'+activa)?.click();
         else if(m[0]==='c')elegir(+m[1]);
@@ -415,10 +424,6 @@ function dibujar(){
   caja(g,24,18,150,40,rep?'#178a3a':'#ff3b30');
   g.fillStyle='#fff'; g.font='700 26px '+F; g.fillText(rep?'REPLAY':'EN VIVO',99,39);
   if(logos[2]) encajar(g,logos[2],1125,12,135,100);
-  if(verAds&&ads.length){
-    const a=ads[Math.floor(ahora/8000)%ads.length];
-    caja(g,1138,122,110,110,'#fffffff0'); encajar(g,a,1143,127,100,100);
-  }
   const chica=cams[$('pip').value]?.video;
   if(chica&&!rep){caja(g,26,476,328,188,'#fff');encajar(g,chica,30,480,320,180)}
   if(letrero&&ahora<letrero.fin){
@@ -459,8 +464,14 @@ function dibujar(){
       g.font='700 60px '+F; g.fillText(n.toUpperCase(),x,530,500);
     });
     g.font='700 150px '+F; g.fillText(P.startsWith('Pronto')?'VS':goles[0]+' - '+goles[1],640,345);
-    if(ads.length) encajar(g,ads[Math.floor(ahora/5000)%ads.length],490,590,300,110);
+    const fotos=ads.filter(a=>a.tagName!=='VIDEO');
+    if(fotos.length&&P!=='Alineaciones') encajar(g,fotos[Math.floor(ahora/5000)%fotos.length],490,590,300,110);
     }
+  }
+  if(anun&&ahora<anun.fin){
+    const f=$('adTam').value==='f';
+    if(f){g.fillStyle='#fff';g.fillRect(0,0,1280,720);encajar(g,anun.img,40,40,1200,640)}
+    else{caja(g,210,420,860,285,'#fffffff5');encajar(g,anun.img,225,430,830,265)}
   }
   if(ahora<fiesta){
     const t=(ahora-fiesta+4000)/1000, entra=1-Math.pow(1-Math.min(1,t/.45),3), pulso=1+Math.sin(t*9)*.05;
@@ -500,8 +511,36 @@ function dibujar(){
     logos[k]=c; salvar();
   };
 });
-$('ads').onchange=e=>ads=[...e.target.files].map(img);
-$('bAds').onclick=()=>{verAds=!verAds;$('bAds').textContent=verAds?'Ocultar anuncios':'Mostrar anuncios'};
+let anun=null, turno=0;
+function anuncio(i){
+  if(!ads.length)return;
+  if(i===undefined)i=turno%ads.length;
+  quitarAnuncio(); turno=i+1;
+  const a=ads[i], video=a.tagName==='VIDEO';
+  let ms=$('adSeg').value*1000;
+  if(!ms) ms=video&&a.duration?a.duration*1000:10000; /* las imágenes duran 10 s */
+  if(video){a.currentTime=0; audio.resume(); a.play()}
+  anun={img:a,fin:performance.now()+ms};
+  finAnuncio=setTimeout(quitarAnuncio,ms);
+}
+let finAnuncio;
+function quitarAnuncio(){clearTimeout(finAnuncio); anun?.img.pause?.(); anun=null}
+function medio(f){
+  if(!f.type.startsWith('video'))return img(f);
+  const v=document.createElement('video');
+  v.src=URL.createObjectURL(f); v.preload='auto'; v.playsInline=true; v.loop=true;
+  const n=audio.createMediaElementSource(v); n.connect(audio.destination); n.connect(salida);
+  return v;
+}
+$('ads').onchange=e=>{
+  quitarAnuncio(); ads=[...e.target.files].map(medio); turno=0; $('adLista').innerHTML='';
+  ads.forEach((a,i)=>{
+    const b=document.createElement('button'), m=a.cloneNode();
+    m.style.cssText='width:100%;height:60px;object-fit:contain;background:#fff;display:block';
+    b.append(m,'Mostrar '+(i+1)); b.onclick=()=>anuncio(i); $('adLista').append(b);
+  });
+};
+$('bAds').onclick=quitarAnuncio;
 $('bRep').onclick=repetir;
 
 document.onkeydown=e=>{
@@ -629,6 +668,22 @@ $('bCtl').onclick=()=>{
     else d.send(c);
   });
 };
+(()=>{ /* ordena los controles en pestañas */
+  const lado=document.querySelector('aside'), paneles=[...lado.children], barra=document.createElement('div');
+  barra.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px';
+  lado.prepend(barra);
+  const hojas=['1. Preparar','2. Partido','3. Anuncios'].map((t,n)=>{
+    const b=document.createElement('button'), h=document.createElement('div');
+    b.textContent=t; b.onclick=()=>hojas.forEach(([bb,hh],k)=>{hh.hidden=k!==n;bb.classList.toggle('go',k===n)});
+    barra.append(b); lado.append(h); return [b,h];
+  });
+  paneles.forEach(p=>{
+    const n=p.id==='pAds'?2:(p.tagName==='DETAILS'?0:1);
+    hojas[n][1].append(p);
+  });
+  const qr=$('qr').closest('details'); hojas[0][1].prepend(qr);
+  hojas[0][0].click();
+})();
 if(location.hash){ /* entró por QR: solo cámara */
   $('codigo').value=location.hash.slice(1); $('codigo').hidden=true; $('bDir').hidden=true;
 }else{ /* sin QR: director o control del marcador */
