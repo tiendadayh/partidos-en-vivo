@@ -95,7 +95,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
     <select id="re" class="ancho"><option value="">Jugador que entra</option></select><button data-cmd="l:CAMBIO" class="ancho">Cambio</button>
   </div></div>
   <div class="bloque"><h2>Reloj y pantallas</h2><div class="g2">
-    <button data-cmd="reloj" class="ancho">Iniciar o pausar reloj</button><button data-cmd="p:">En juego</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button><button data-cmd="p:Alineaciones">Alineaciones y árbitros</button><button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Final del partido">Final</button><button data-cmd="ad">Siguiente anuncio</button>
+    <button data-cmd="reloj" class="ancho">Iniciar o pausar reloj</button><button data-cmd="p:Pronto comenzamos">Pronto comenzamos</button><button data-cmd="p:Alineaciones">Alineaciones y árbitros</button><button data-cmd="p:">En juego</button><button data-cmd="p:Pausa de hidratación">Pausa de hidratación</button><button data-cmd="p:Medio tiempo">Medio tiempo</button><button data-cmd="p:Volvemos enseguida">Volvemos enseguida</button><button data-cmd="p:Vienen tiempos extra">Vienen tiempos extra</button><button data-cmd="p:Vienen los penales">Vienen los penales</button><button data-cmd="p:Final del partido">Final del partido</button><button data-cmd="p:Partido suspendido">Partido suspendido</button><button data-cmd="ad">Siguiente anuncio</button>
   </div></div>
 </section>
 
@@ -123,7 +123,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
       <select id="goleador" class="ancho"><option value="">Goleador (sin nombre)</option></select>
     </div></div>
     <div class="panel"><h2>Al aire</h2><div class="g2">
-      <select id="pantalla" class="ancho"><option value="">En juego</option><option>Pronto comenzamos</option><option>Medio tiempo</option><option>Final del partido</option><option value="Alineaciones">Alineaciones y árbitros</option></select>
+      <select id="pantalla" class="ancho"><option value="Pronto comenzamos">Pronto comenzamos</option><option value="Alineaciones">Alineaciones y árbitros</option><option value="" selected>En juego</option><option value="Pausa de hidratación">Pausa de hidratación</option><option value="Medio tiempo">Medio tiempo</option><option value="Volvemos enseguida">Volvemos enseguida</option><option value="Vienen tiempos extra">Vienen tiempos extra</option><option value="Vienen los penales">Vienen los penales</option><option value="Final del partido">Final del partido</option><option value="Partido suspendido">Partido suspendido</option></select>
       <select id="pip" class="ancho"><option value="0">Sin cuadro pequeño</option><option value="1">Cuadro: cámara 1</option><option value="2">Cuadro: cámara 2</option><option value="3">Cuadro: cámara 3</option><option value="4">Cuadro: cámara 4</option><option value="5">Cuadro: cámara 5</option><option value="6">Cuadro: cámara 6</option></select>
       <label class="ancho">Zoom <input type="range" id="zoom" min="1" max="1" step="0.1" value="1" disabled></label>
       <select id="espera" class="ancho" aria-label="Repetición automática"><option value="10">Repetición sola: a los 10 s</option><option value="15">Repetición sola: a los 15 s</option><option value="20" selected>Repetición sola: a los 20 s</option><option value="30">Repetición sola: a los 30 s</option><option value="0">Repetición manual</option></select>
@@ -1206,7 +1206,7 @@ let modo='liga'; try{modo=localStorage.getItem('modo')||'liga'}catch(e){}
 const tipo=document.createElement('div'); tipo.className='panel';
 tipo.innerHTML='<h2>Tipo de partido</h2><select id="modo"><option value="liga">De mi liga (todo automático)</option><option value="manual">Otro partido (todo manual)</option></select>';
 panel.before(tipo);
-const verModo=()=>{$('modo').value=modo; panel.style.display=pj.style.display=modo==='liga'?'':'none'};
+const verModo=()=>{$('modo').value=modo; panel.style.display=pj.style.display=modo==='liga'?'':'none'; if($('pUnico'))$('pUnico').style.display=pj.style.display};
 $('modo').onchange=()=>{
   const nuevo=$('modo').value;
   if(!confirm('Se pondrá todo en cero para un partido nuevo. ¿Continuar?')){$('modo').value=modo;return}
@@ -1219,6 +1219,92 @@ $('modo').onchange=()=>{
   llenar(); salvar(); verModo();
 };
 verModo();
+/* ===== Identidad de la liga, quiniela, tabla en vivo, QR y datos ===== */
+const PAGINA='https://tiendadayh.github.io/Liga-Premier-de-Acapulco/';
+pj.insertAdjacentHTML('afterend','<div class="panel" id="pUnico"><h2>Sello de la liga</h2><div class="g2"><button type="button" id="uEntrada" class="ancho">Entrada de la liga</button><button type="button" id="uQui">Quiniela</button><button type="button" id="uViva">Así va la tabla</button><button type="button" id="uQR" class="ancho">QR de la página</button></div></div>');
+let pieza=null, logoLiga='', codigo=null;
+const poner=(tipo,seg,datos)=>{pieza=pieza&&pieza.tipo===tipo?null:{tipo,ini:performance.now(),fin:performance.now()+seg*1000,...datos}};
+leer('config/logo').then(x=>{logoLiga=x||'';imagen(logoLiga)}).catch(()=>{});
+$('uEntrada').onclick=()=>{
+  audio.resume(); imagen(logoLiga); poner('entrada',5);
+  [392,523,659,784].forEach((f,i)=>tono('triangle',f,f,i<3?.22:1.2,i*.2)); /* sonido propio de la liga */
+};
+$('uQui').onclick=async()=>{
+  if(!actual)return alert('Primero elige el partido');
+  try{
+    const v=lista(await leer('quiniela/'+actual.id)).filter(x=>x.p);
+    poner('quiniela',10,{total:v.length,n:['1','X','2'].map(p=>v.filter(x=>x.p===p).length)});
+  }catch(e){alert('No se pudo leer la quiniela')}
+};
+$('uViva').onclick=()=>{
+  if(!actual)return alert('Primero elige el partido');
+  const orden=()=>calcular().map(e=>e.id);
+  const antesT=calcular(), base=orden();
+  if(!actual.jugado&&actual.jornada<98){ /* suma el marcador de este momento */
+    [[actual.localId,goles[0],goles[1]],[actual.visitaId,goles[1],goles[0]]].forEach(([id,a,b])=>{
+      const e=antesT.find(x=>x.id==id); if(e){e.pj++;e.gf+=a;e.gc+=b;e.pts+=a>b?3:a===b?1:0}
+    });
+  }
+  antesT.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf);
+  poner('viva',10,{filas:antesT.slice(0,12).map((e,i)=>({...e,cambio:base.indexOf(e.id)-i}))});
+};
+$('uQR').onclick=()=>{
+  if(!codigo){const d=document.createElement('div'); new QRCode(d,{text:PAGINA,width:220,height:220}); codigo=d.querySelector('canvas')}
+  poner('qr',15);
+};
+/* dato automático cuando se sabe quién anotó */
+const contados=new Set();
+setInterval(()=>{
+  if(modo!=='liga'||!actual)return;
+  anotaron.forEach((a,i)=>{
+    const j=a.j&&buscar(a.j), llave=actual.id+'-'+i+'-'+a.j; if(!j||contados.has(llave)||rep||cola.length||(letrero&&performance.now()<letrero.fin)||performance.now()<fiesta)return;
+    contados.add(llave);
+    const enPartido=anotaron.filter(x=>x.j&&buscar(x.j)?.id===j.id&&!x.j.includes('autogol')).length;
+    const yaPublicados=lista(actual.eventos).filter(e=>e.tipo==='gol'&&e.desc===j.nombre).length;
+    const total=Math.max(j.goles||0,Math.max(0,(j.goles||0)-yaPublicados)+enPartido);
+    if(!a.j.includes('autogol'))cola.push([j.nombre.toUpperCase()+' LLEVA '+total+(total===1?' GOL':' GOLES')+' EN EL TORNEO','#c6ff3d']);
+  });
+},1000);
+const antesUnico=extras;
+extras=(g,ahora,F)=>{
+  antesUnico(g,ahora,F);
+  if(!pieza||modo!=='liga')return;
+  if(ahora>=pieza.fin){pieza=null;return}
+  const t=(ahora-pieza.ini)/1000;
+  if(pieza.tipo==='entrada'){
+    g.save(); g.globalAlpha=1-suave((t-4.4)/.6);
+    g.fillStyle='#07140f'; g.fillRect(0,0,1280,720); g.translate(640,300);
+    g.save(); g.rotate(t/3); g.fillStyle='#c6ff3d22';
+    for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.beginPath();g.moveTo(0,0);g.lineTo(900,-90);g.lineTo(900,90);g.fill()}
+    g.restore();
+    const z=suave(t/.9), i=imagen(logoLiga); g.save(); g.scale(z,z); if(i)encajar(g,i,-200,-220,400,400); g.restore();
+    texto(g,F,'LIGA FUTBOL DE ACAPULCO',0,270+200*(1-suave((t-.7)/.6)),70,'#fff',1200);
+    brillo(g,ahora,-640,200,1280,120); g.restore(); return;
+  }
+  if(pieza.tipo==='qr'){
+    if(rep)return;
+    caja(g,1000,380,250,290,'#fff'); g.drawImage(codigo,1015,395,220,220); texto(g,F,'ENTRA A LA LIGA',1125,642,28,'#07140f',230); return;
+  }
+  if(pieza.tipo==='quiniela'){
+    fondo(g,F,'¿QUIÉN GANA? LA AFICIÓN DICE');
+    const e=suave(t/1.2), nombres=[equipo(actual.localId).nombre,'Empate',equipo(actual.visitaId).nombre];
+    pieza.n.forEach((v,i)=>{
+      const y=220+i*140, p=pieza.total?v/pieza.total:0;
+      texto(g,F,nombres[i].toUpperCase(),640,y,40,'#fff',900); caja(g,190,y+35,900,44,'#ffffff22');
+      if(p)caja(g,190,y+35,900*p*e,44,['#c6ff3d','#9fb3a8','#4cc9ff'][i]); texto(g,F,Math.round(p*100*e)+'%',1170,y+57,40,'#fff');
+    });
+    texto(g,F,pieza.total+' votos en la página',640,665,30,'#9fb3a8'); return;
+  }
+  fondo(g,F,'ASÍ VA QUEDANDO LA TABLA');
+  g.fillStyle='#c6ff3d'; texto(g,F,'PJ',860,145,28,'#c6ff3d'); texto(g,F,'PTS',970,145,28,'#c6ff3d');
+  pieza.filas.forEach((f,i)=>{
+    const y=185+i*44; g.save(); g.translate(1300*(1-entra(.2+i*.06)),0);
+    if(f.id==actual.localId||f.id==actual.visitaId)caja(g,200,y-20,880,40,'#1d4a2c');
+    texto(g,F,i+1,240,y,28,'#fff'); if(f.cambio)texto(g,F,(f.cambio>0?'▲':'▼')+Math.abs(f.cambio),310,y,24,f.cambio>0?'#7dff8a':'#ff6b60');
+    g.textAlign='left'; texto(g,F,equipo(f.id).nombre.toUpperCase(),360,y,30,'#fff',440); g.textAlign='center';
+    texto(g,F,f.pj,860,y,30,'#fff'); texto(g,F,f.pts,970,y,30,'#fff'); g.restore();
+  });
+};
 $('lCara').onclick=()=>{if(!actual)return alert('Primero elige el partido'); cara=performance.now()<cara?0:performance.now()+10000; goleo=0};
 $('lGoleo').onclick=async()=>{if(!partidos.length&&!await traer())return; goleo=performance.now()<goleo?0:performance.now()+10000; cara=0};
 const antesPro=extras;
