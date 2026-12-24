@@ -72,7 +72,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
   <button class="go" id="bDir">Soy el director (computadora)</button>
   <hr style="width:100%;border-color:var(--line)">
   <input id="codigo" placeholder="Código de la sala" maxlength="5" autocapitalize="characters">
-  <select id="num"><option value="1">Cámara 1: portería izquierda</option><option value="2">Cámara 2: media cancha</option><option value="3">Cámara 3: portería derecha</option><option value="4">Cámara 4: banca y público</option></select>
+  <select id="num"><option value="1">Cámara 1: portería izquierda</option><option value="2">Cámara 2: media cancha</option><option value="3">Cámara 3: portería derecha</option><option value="4">Cámara 4: banca y público</option><option value="5">Cámara 5: detrás de portería</option><option value="6">Cámara 6: extra</option></select>
   <button id="bQR">Escanear QR (celular)</button>
   <video id="lector" playsinline muted hidden style="width:100%;border-radius:8px"></video>
   <button id="bCam">Transmitir en vivo</button>
@@ -87,7 +87,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
 <section id="control" hidden>
   <p id="ctlEstado">Conectando…</p>
   <div class="bloque"><h2>Cámaras</h2><div class="g2">
-    <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button><button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar (2 toques)</button>
+    <button class="vista" data-cmd="c1"><img alt=""><span>Cámara 1</span></button><button class="vista" data-cmd="c2"><img alt=""><span>Cámara 2</span></button><button class="vista" data-cmd="c3"><img alt=""><span>Cámara 3</span></button><button class="vista" data-cmd="c4"><img alt=""><span>Cámara 4</span></button><button class="vista" data-cmd="c5"><img alt=""><span>Cámara 5</span></button><button class="vista" data-cmd="c6"><img alt=""><span>Cámara 6</span></button><button data-cmd="mudo">Silenciar al aire</button><button data-cmd="fuera">Desconectar (2 toques)</button>
   </div></div>
   <div class="bloque"><h2>Gol y jugadores</h2><div class="g2">
     <select id="rj" class="ancho"><option value="">Jugador (gol, tarjeta o sale)</option></select>
@@ -110,7 +110,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
     <canvas id="programa" width="1280" height="720"></canvas>
     <div id="cams"></div>
     <div id="admin"></div>
-    <p class="ayuda">Teclas: 1 a 4 cambian de cámara, R repite y G guarda la jugada. Shift + gol quita un gol.</p>
+    <p class="ayuda">Teclas: 1 a 6 cambian de cámara, R repite y G guarda la jugada. Shift + gol quita un gol.</p>
   </main>
   <aside>
     <div class="panel"><h2>Marcador</h2><div class="g2">
@@ -124,7 +124,7 @@ canvas{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:
     </div></div>
     <div class="panel"><h2>Al aire</h2><div class="g2">
       <select id="pantalla" class="ancho"><option value="">En juego</option><option>Pronto comenzamos</option><option>Medio tiempo</option><option>Final del partido</option><option value="Alineaciones">Alineaciones y árbitros</option></select>
-      <select id="pip" class="ancho"><option value="0">Sin cuadro pequeño</option><option value="1">Cuadro: cámara 1</option><option value="2">Cuadro: cámara 2</option><option value="3">Cuadro: cámara 3</option><option value="4">Cuadro: cámara 4</option></select>
+      <select id="pip" class="ancho"><option value="0">Sin cuadro pequeño</option><option value="1">Cuadro: cámara 1</option><option value="2">Cuadro: cámara 2</option><option value="3">Cuadro: cámara 3</option><option value="4">Cuadro: cámara 4</option><option value="5">Cuadro: cámara 5</option><option value="6">Cuadro: cámara 6</option></select>
       <label class="ancho">Zoom <input type="range" id="zoom" min="1" max="1" step="0.1" value="1" disabled></label>
       <select id="espera" class="ancho" aria-label="Repetición automática"><option value="10">Repetición sola: a los 10 s</option><option value="15">Repetición sola: a los 15 s</option><option value="20" selected>Repetición sola: a los 20 s</option><option value="30">Repetición sola: a los 30 s</option><option value="0">Repetición manual</option></select>
       <label>Segundos <select id="dur"><option>5</option><option selected>8</option><option>10</option><option>15</option></select></label>
@@ -248,12 +248,12 @@ $('bDir').onclick=()=>{
   try{localStorage.setItem('sala',code)}catch(e){}
   $('sala').textContent=code;
   audio=new AudioContext(); salida=audio.createMediaStreamDestination();
-  for(let n=1;n<=4;n++){
+  for(let n=1;n<=6;n++){
     const b=document.createElement('button'); b.className='cam'; b.id='c'+n;
     b.innerHTML='<video autoplay muted playsinline></video><span>'+n+': sin señal</span><small></small>';
     b.onclick=()=>elegir(n); $('cams').append(b);
     const d=document.createElement('div');
-    d.innerHTML='<button id="m'+n+'">Silenciar '+n+'</button><button id="x'+n+'">Desconectar '+n+'</button>';
+    d.id='adm'+n; d.innerHTML='<button id="m'+n+'">Silenciar '+n+'</button><button id="x'+n+'">Desconectar '+n+'</button>';
     $('admin').append(d);
     $('m'+n).onclick=()=>silenciar(n);
     $('x'+n).onclick=()=>{if(clic2($('x'+n)))desconectar(n)};
@@ -352,6 +352,13 @@ function encajar(g,m,x,y,W,H){
   if(!mw)return;
   const e=Math.min(W/mw,H/mh);
   g.drawImage(m,x+(W-mw*e)/2,y+(H-mh*e)/2,mw*e,mh*e);
+}
+function brillo(g,ahora,x,y,w,h){ /* destello que cruza */
+  const p=(ahora%2500)/900; if(p>1)return;
+  g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip();
+  const c=x-120+(w+240)*p, d=g.createLinearGradient(c-90,y,c+90,y+60);
+  d.addColorStop(0,'rgba(255,255,255,0)'); d.addColorStop(.5,'rgba(255,255,255,.55)'); d.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=d; g.fillRect(x,y,w,h); g.restore();
 }
 function caja(g,x,y,w,h,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,10);g.fill()}
 let previa=0, cambio=0, letrero=null, clipando=false;
@@ -509,9 +516,12 @@ function dibujar(){
     }
   }
   if(anun&&ahora<anun.fin){
+    const u=Math.min(1,(ahora-anun.ini)/600)-1, rebote=1+2.7*u*u*u+1.7*u*u, sale=Math.min(1,(anun.fin-ahora)/350);
+    g.save(); g.globalAlpha=Math.max(0,sale); g.translate(640,460); g.scale(.4+.6*rebote,.4+.6*rebote); g.translate(-640,-460);
     const f=$('adTam').value==='f';
     if(f){g.fillStyle='#fff';g.fillRect(0,0,1280,720);encajar(g,anun.img,40,40,1200,640)}
     else{caja(g,210,420,860,285,'#fffffff5');encajar(g,anun.img,225,430,830,265)}
+    brillo(g,ahora,210,420,860,285); g.restore();
   }
   if(sinSenal&&!rep&&!$('pantalla').value){
     g.fillStyle='#07140f'; g.fillRect(0,100,1280,620);
@@ -572,7 +582,7 @@ function anuncio(i){
   let ms=$('adSeg').value*1000;
   if(!ms) ms=video&&a.duration?a.duration*1000:10000; /* las imágenes duran 10 s */
   if(video){a.currentTime=0; audio.resume(); a.play()}
-  anun={img:a,fin:performance.now()+ms};
+  anun={img:a,ini:performance.now(),fin:performance.now()+ms};
   finAnuncio=setTimeout(quitarAnuncio,ms);
 }
 let finAnuncio;
@@ -597,7 +607,7 @@ $('bRep').onclick=repetir;
 
 document.onkeydown=e=>{
   if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||$('director').hidden)return;
-  if('1234'.includes(e.key))elegir(+e.key);
+  if('123456'.includes(e.key))elegir(+e.key);
   if(e.key.toLowerCase()==='r')repetir();
   if(e.key.toLowerCase()==='g')guardar();
 };
@@ -713,9 +723,9 @@ $('bCtl').onclick=()=>{
   ver('control'); despierto();
   const peer=new Peer(); let d;
   peer.on('open',()=>{d=peer.connect(PRE+code,{metadata:{control:true}});d.on('data',n=>{
-    if(n?.v){[1,2,3,4].forEach(i=>{const m=document.querySelector('[data-cmd="c'+i+'"] img');n.v[i]?m.src=n.v[i]:m.removeAttribute('src')})}
+    if(n?.v){[1,2,3,4,5,6].forEach(i=>{const m=document.querySelector('[data-cmd="c'+i+'"] img');n.v[i]?m.src=n.v[i]:m.removeAttribute('src')})}
     else if(n?.p){opciones($('rj'),[...n.p,...n.dt].sort((a,b)=>a[0].localeCompare(b[0])));opciones($('re'),n.p)}
-    else [1,2,3,4].forEach(i=>document.querySelector('[data-cmd="c'+i+'"]').classList.toggle('go',i===n));
+    else [1,2,3,4,5,6].forEach(i=>document.querySelector('[data-cmd="c'+i+'"]').classList.toggle('go',i===n));
   });d.on('open',()=>$('ctlEstado').textContent='Control conectado');d.on('close',()=>$('ctlEstado').textContent='Desconectado, recarga la página')});
   peer.on('error',()=>$('ctlEstado').textContent='No se pudo conectar, recarga la página');
   document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{
@@ -968,10 +978,12 @@ const leer=async r=>{const x=await fetch(URL_DB+'/'+r+'.json',{cache:'no-store'}
 const filas=o=>Object.entries(o||{}).filter(([,v])=>v);
 const lista=o=>filas(o).map(([,v])=>v);
 let equipos=[], jugadores=[], partidos=[], actual=null, clave=null, es=null, vistos=new Set(), usados=new Set(), cola=[], tabla=0;
+let patros=[], cara=0, goleo=0, previaDesde=0;
+const fotos=new Map();
 let guardado={}; try{guardado=JSON.parse(localStorage.getItem('ligaPartido'))||{}}catch(e){}
 
 const panel=document.createElement('div'); panel.className='panel';
-panel.innerHTML='<h2>Mi liga</h2><div class="g2"><button type="button" id="lCargar" class="ancho">Traer partidos de la liga</button><select id="lPartido" class="ancho"><option value="">Elige el partido</option></select><label class="ancho"><input type="checkbox" id="lDescanso" checked style="width:auto"> El árbitro anota en el descanso</label><button type="button" id="lResumen" class="ancho">Mostrar lo que pasó en el partido</button><button type="button" id="lTabla" class="ancho">Mostrar tabla de posiciones</button><small id="lEstado" class="ancho">Sin conectar</small></div>';
+panel.innerHTML='<h2>Mi liga</h2><div class="g2"><button type="button" id="lCargar" class="ancho">Traer partidos de la liga</button><select id="lPartido" class="ancho"><option value="">Elige el partido</option></select><label class="ancho"><input type="checkbox" id="lDescanso" checked style="width:auto"> El árbitro anota en el descanso</label><button type="button" id="lResumen" class="ancho">Mostrar lo que pasó en el partido</button><button type="button" id="lCara">Cara a cara</button><button type="button" id="lGoleo">Goleadores</button><label class="ancho"><input type="checkbox" id="lCinta" checked style="width:auto"> Cintillo con resultados</label><label class="ancho"><input type="checkbox" id="lPatro" checked style="width:auto"> Patrocinadores en la esquina</label><button type="button" id="lTabla" class="ancho">Mostrar tabla de posiciones</button><small id="lEstado" class="ancho">Sin conectar</small></div>';
 $('qr').closest('details').parentElement.prepend(panel);
 const estado=t=>$('lEstado').textContent=t;
 const equipo=id=>equipos.find(e=>e.id==id)||{nombre:'?'};
@@ -980,7 +992,8 @@ const conNumero=n=>{const j=jugadores.find(x=>x.nombre===n);return j&&j.numero?j
 async function traer(){
   estado('Cargando…');
   try{
-    const [e,j,p]=await Promise.all([leer('equipos'),leer('jugadores'),leer('partidos')]);
+    const [e,j,p,pa]=await Promise.all([leer('equipos'),leer('jugadores'),leer('partidos'),leer('patrocinadores').catch(()=>null)]);
+    patros=lista(pa).filter(x=>x.logo);
     equipos=lista(e); jugadores=lista(j); partidos=filas(p);
   }catch(err){estado('No se pudo leer la liga. Revisa el internet y las reglas de Firebase.');return false}
   const s=$('lPartido'); s.length=1;
@@ -1020,6 +1033,7 @@ function escuchar(){
   es?.close();
   es=new EventSource(URL_DB+'/partidos/'+clave+'.json');
   const cambio=async()=>{
+    if(modo==='manual')return;
     try{
       const p=await leer('partidos/'+clave);
       if(!p||p.id!=actual.id){es.close(); if(await traer())elegirPartido(actual.id); return}
@@ -1060,6 +1074,186 @@ setInterval(()=>{ /* un letrero a la vez */
 document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>actual&&anotar(actual)));
 
 $('lCargar').onclick=traer;
+/* ===== Fotos, goleadores, cara a cara, MVP, cintillo y patrocinadores ===== */
+function imagen(src){
+  if(!src)return null;
+  let i=fotos.get(src); if(!i){i=new Image();i.crossOrigin='anonymous';i.src=src;fotos.set(src,i)}
+  return i.complete&&i.naturalWidth?i:null;
+}
+const buscar=t=>modo==='manual'?undefined:jugadores.filter(j=>j.nombre&&t.includes(j.nombre)).sort((a,b)=>b.nombre.length-a.nombre.length)[0];
+function retrato(g,j,x,y,w,h){ /* recorta la foto para llenar el cuadro */
+  const i=imagen(j?.foto); if(!i)return false;
+  const e=Math.max(w/i.width,h/i.height), sw=w/e, sh=h/e;
+  g.drawImage(i,(i.width-sw)/2,(i.height-sh)/2,sw,sh,x,y,w,h); return true;
+}
+function texto(g,F,t,x,y,tam,color,ancho){g.fillStyle=color;g.font='700 '+tam+'px '+F;g.fillText(t,x,y,ancho)}
+let escena='', escenaIni=0, escenaVista=0;
+const entra=espera=>suave((performance.now()-escenaIni-espera*1000)/550);
+function fondo(g,F,titulo){
+  const n=performance.now(); if(titulo!==escena||n-escenaVista>200){escena=titulo;escenaIni=n} escenaVista=n;
+  const d=g.createLinearGradient(0,0,1280,720); d.addColorStop(0,'#04100b'); d.addColorStop(.5,'#123524'); d.addColorStop(1,'#04100b');
+  g.fillStyle=d; g.fillRect(0,0,1280,720);
+  g.save(); g.fillStyle='#c6ff3d'; g.globalAlpha=.07; /* franjas de luz en movimiento */
+  for(let i=0;i<4;i++){const x=(n/9+i*420)%1700-300; g.beginPath(); g.moveTo(x,0); g.lineTo(x+110,0); g.lineTo(x-150,720); g.lineTo(x-260,720); g.fill()}
+  g.restore();
+  const e=entra(0);
+  texto(g,F,titulo,640,70-120*(1-e),60,'#c6ff3d',1200); caja(g,640-260*e,108,520*e||1,5,'#c6ff3d');
+}
+function calcular(){
+  const t=new Map(equipos.map(e=>[e.id,{id:e.id,pj:0,g:0,gf:0,gc:0,pts:0}]));
+  partidos.forEach(([,p])=>{
+    if(!p.jugado||p.jornada>=98)return;
+    [[p.localId,+p.golesLocal,+p.golesVisita],[p.visitaId,+p.golesVisita,+p.golesLocal]].forEach(([id,a,b])=>{
+      const e=t.get(id); if(!e)return; e.pj++; e.gf+=a; e.gc+=b; e.g+=a>b?1:0; e.pts+=a>b?3:a===b?1:0;
+    });
+  });
+  return [...t.values()].sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf);
+}
+function pantallaGoleo(g,F){
+  fondo(g,F,'GOLEADORES DEL TORNEO');
+  const top=jugadores.filter(j=>j.goles>0).sort((a,b)=>b.goles-a.goles).slice(0,5);
+  if(!top.length)texto(g,F,'Todavía no hay goles publicados',640,360,36,'#fff');
+  top.forEach((j,i)=>{
+    const y=130+i*110; g.save(); g.translate(1300*(1-entra(.2+i*.15)),0);
+    caja(g,230,y,820,96,i?'#10261c':'#1d4a2c'); texto(g,F,i+1,275,y+48,50,'#c6ff3d');
+    if(!retrato(g,j,320,y+6,84,84))caja(g,320,y+6,84,84,'#ffffff22');
+    g.textAlign='left'; texto(g,F,j.nombre.toUpperCase(),430,y+34,36,'#fff',460); texto(g,F,equipo(j.equipoId).nombre,430,y+72,26,'#9fb3a8',460); g.textAlign='center';
+    texto(g,F,j.goles,975,y+48,64,'#fff'); g.restore();
+  });
+}
+function pantallaCara(g,F){
+  fondo(g,F,'CARA A CARA');
+  const t=calcular(), dato=id=>({...t.find(e=>e.id==id),pos:t.findIndex(e=>e.id==id)+1});
+  const a=dato(actual.localId), b=dato(actual.visitaId);
+  [0,1].forEach(k=>{const x=k?1000:280; g.save(); g.translate((k?700:-700)*(1-entra(.2)),0); if(logos[k])encajar(g,logos[k],x-110,130,220,220); texto(g,F,$(k?'eqB':'eqA').value.toUpperCase(),x,385,42,k?'#4cc9ff':'#c6ff3d',420); g.restore()});
+  [['POSICIÓN','pos'],['PUNTOS','pts'],['JUGADOS','pj'],['GANADOS','g'],['GOLES A FAVOR','gf'],['GOLES EN CONTRA','gc']].forEach(([n,c],i)=>{
+    const y=440+i*46; g.save(); g.globalAlpha=entra(.6+i*.12); texto(g,F,a[c]??0,440,y,38,'#fff'); texto(g,F,n,640,y,28,'#9fb3a8'); texto(g,F,b[c]??0,840,y,38,'#fff'); g.restore();
+  });
+}
+function pantallaMVP(g,F,j){
+  fondo(g,F,'MVP DEL PARTIDO');
+  const z=.3+.7*entra(.2); g.save(); g.translate(640,340); g.scale(z,z); g.translate(-640,-340); g.shadowColor='#ffd23f'; g.shadowBlur=45;
+  caja(g,459,124,362,432,'#ffd23f'); g.shadowBlur=0;
+  if(!retrato(g,j,465,130,350,420))caja(g,465,130,350,420,'#10261c');
+  g.restore(); texto(g,F,j.nombre.toUpperCase(),640,610,64,'#fff',1100); texto(g,F,equipo(j.equipoId).nombre,640,670,36,'#c6ff3d');
+}
+function cintillo(){
+  const marcador=p=>equipo(p.localId).nombre+(p.jugado?' '+p.golesLocal+' - '+p.golesVisita+' ':' vs ')+equipo(p.visitaId).nombre;
+  const otros=partidos.map(x=>x[1]).filter(p=>p.id!=actual?.id);
+  const jornada=otros.filter(p=>p.jugado&&p.jornada==actual?.jornada).map(marcador);
+  const proximos=otros.filter(p=>!p.jugado).sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))).slice(0,6).map(p=>'Próximo: '+marcador(p)+' '+(p.fecha||'')+' '+(p.hora||''));
+  return [...jornada,...proximos].join('     •     ');
+}
+/* ===== Jugadores con foto: ficha y alineación ===== */
+const pj=document.createElement('div'); pj.className='panel';
+pj.innerHTML='<h2>Jugadores</h2><div class="g2"><select id="jEquipo" class="ancho"><option value="">Elige el equipo</option></select><button type="button" id="jAli" class="ancho">Presentar alineación</button></div><div id="jLista" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;max-height:320px;overflow:auto"></div>';
+panel.after(pj);
+let ficha=null, once=null;
+const delEquipo=()=>jugadores.filter(j=>j.equipoId==$('jEquipo').value).sort((a,b)=>a.numero-b.numero);
+$('jEquipo').onfocus=async()=>{
+  if(!equipos.length&&!await traer())return;
+  const s=$('jEquipo'), v=s.value; s.length=1; equipos.forEach(e=>s.add(new Option(e.nombre,e.id))); s.value=v;
+};
+$('jEquipo').onchange=()=>{
+  const l=$('jLista'); l.innerHTML='';
+  delEquipo().forEach(j=>{
+    const b=document.createElement('button'); b.type='button';
+    if(j.foto){const i=document.createElement('img');i.src=j.foto;i.style.cssText='width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px';b.append(i)}
+    b.append(((j.numero||'')+' '+j.nombre).trim());
+    b.onclick=()=>{once=null; ficha={j,ini:performance.now()}};
+    l.append(b); imagen(j.foto);
+  });
+  if(!l.children.length)l.textContent='Este equipo no tiene jugadores publicados';
+};
+$('jAli').onclick=()=>{
+  if(once&&performance.now()<once.fin){once=null;return}
+  const id=$('jEquipo').value; if(!id)return alert('Primero elige el equipo');
+  const tit=lista(actual&&id==actual.localId?actual.titularesLocal:actual&&id==actual.visitaId?actual.titularesVisita:null);
+  const js=delEquipo(), elegidos=(tit.length?js.filter(j=>tit.includes(j.id)):js).slice(0,11);
+  elegidos.forEach(j=>imagen(j.foto)); ficha=null;
+  once={id,js:elegidos,fin:performance.now()+12000,titulo:tit.length?'ALINEACIÓN TITULAR':'PLANTEL'};
+};
+const antesJug=extras;
+extras=(g,ahora,F)=>{
+  antesJug(g,ahora,F);
+  if(once&&ahora<once.fin){
+    fondo(g,F,once.titulo+' · '+equipo(once.id).nombre.toUpperCase());
+    once.js.forEach((j,i)=>{
+      const fila=Math.floor(i/4), enFila=Math.min(4,once.js.length-fila*4);
+      const x=640+(i%4-(enFila-1)/2)*290, y=125+fila*195, e=entra(.25+i*.12);
+      g.save(); g.translate(x,y+65); g.scale(e,e); g.translate(-x,-y-65);
+      if(!retrato(g,j,x-65,y,130,130))caja(g,x-65,y,130,130,'#ffffff18');
+      texto(g,F,((j.numero||'')+' '+j.nombre).trim().toUpperCase(),x,y+158,26,'#fff',270); g.restore();
+    });
+  }
+  if(ficha){
+    const t=(ahora-ficha.ini)/1000, j=ficha.j;
+    if(t>=7){ficha=null;return}
+    if(rep||(anun&&ahora<anun.fin))return;
+    g.save(); g.translate(-900*(1-suave(t/.5))-900*suave((t-6.5)/.5),0);
+    caja(g,40,450,700,230,'#07140ff5'); caja(g,40,450,14,230,'#c6ff3d');
+    if(!retrato(g,j,70,465,170,200))caja(g,70,465,170,200,'#ffffff18');
+    g.textAlign='left';
+    texto(g,F,equipo(j.equipoId).nombre.toUpperCase(),270,490,30,'#c6ff3d',450);
+    texto(g,F,((j.numero||'')+' '+j.nombre).trim().toUpperCase(),270,545,52,'#fff',450);
+    texto(g,F,j.posicion||'',270,600,30,'#9fb3a8',450);
+    texto(g,F,'Goles: '+(j.goles||0)+'   Amarillas: '+(j.amarillas||0)+'   Rojas: '+(j.rojas||0),270,648,28,'#fff',450);
+    g.textAlign='center'; g.restore();
+  }
+};
+/* ===== Partido de mi liga o manual ===== */
+let modo='liga'; try{modo=localStorage.getItem('modo')||'liga'}catch(e){}
+const tipo=document.createElement('div'); tipo.className='panel';
+tipo.innerHTML='<h2>Tipo de partido</h2><select id="modo"><option value="liga">De mi liga (todo automático)</option><option value="manual">Otro partido (todo manual)</option></select>';
+panel.before(tipo);
+const verModo=()=>{$('modo').value=modo; panel.style.display=pj.style.display=modo==='liga'?'':'none'};
+$('modo').onchange=()=>{
+  const nuevo=$('modo').value;
+  if(!confirm('Se pondrá todo en cero para un partido nuevo. ¿Continuar?')){$('modo').value=modo;return}
+  modo=nuevo; try{localStorage.setItem('modo',modo)}catch(e){}
+  es?.close(); es=null; actual=clave=null; guardado={}; cola=[]; ficha=once=null; cara=goleo=tabla=resumenHasta=0;
+  try{localStorage.removeItem('ligaPartido')}catch(e){}
+  $('lPartido').value=''; $('jEquipo').value=''; $('jLista').innerHTML=''; estado('Sin conectar');
+  goles=[0,0]; anotaron=[]; seg=0; corre=false; antes=null; tarjetaGol=null; letrero=null; $('bReloj').textContent='Iniciar reloj'; $('pantalla').value='';
+  $('eqA').value='LOCAL'; $('eqB').value='VISITA'; ['dtA','dtB','aliA','aliB','arbC','arbB1','arbB2'].forEach(id=>$(id).value=''); logos[0]=logos[1]=null;
+  llenar(); salvar(); verModo();
+};
+verModo();
+$('lCara').onclick=()=>{if(!actual)return alert('Primero elige el partido'); cara=performance.now()<cara?0:performance.now()+10000; goleo=0};
+$('lGoleo').onclick=async()=>{if(!partidos.length&&!await traer())return; goleo=performance.now()<goleo?0:performance.now()+10000; cara=0};
+const antesPro=extras;
+extras=(g,ahora,F)=>{
+  const P=$('pantalla').value, enJuego=!P&&!rep;
+  if(enJuego&&modo==='liga'&&$('lPatro').checked&&patros.length){
+    const i=imagen(patros[Math.floor(ahora/8000)%patros.length].logo);
+    if(i){const e=suave(ahora%8000/600); g.save(); g.translate(1180,175); g.scale(Math.max(.02,e),1); g.translate(-1180,-175);
+      g.shadowColor='#000a'; g.shadowBlur=18; caja(g,1100,125,160,100,'#fffffff0'); g.shadowBlur=0; encajar(g,i,1108,131,144,88); brillo(g,ahora,1100,125,160,100); g.restore()}
+  }
+  antesPro(g,ahora,F);
+  /* foto en la tarjeta de gol */
+  if(tarjetaGol&&!rep){
+    const t=(ahora-tarjetaGol.ini)/1000, j=buscar(tarjetaGol.t);
+    if(t>=0&&t<5&&j){g.save(); g.translate(-900*(1-suave(t/.5))-900*suave((t-4.5)/.5),0); retrato(g,j,62,538,134,134); g.restore()}
+  }
+  /* foto junto a la tarjeta amarilla o roja */
+  if(letrero&&letrero.t.startsWith('TARJETA')){
+    const t=(ahora-letrero.fin+6000)/1000, j=buscar(letrero.t);
+    if(t>1.2&&t<3&&j)retrato(g,j,780,200,230,260);
+  }
+  if(actual&&$('lCinta').checked&&!rep&&!(anun&&ahora<anun.fin)){
+    const s=cintillo();
+    if(s){
+      g.fillStyle='#07140fee'; g.fillRect(0,686,1280,34); g.textAlign='left'; g.font='700 24px '+F;
+      const largo=g.measureText(s).width+200; let x=-((ahora/12)%largo);
+      g.fillStyle='#fff'; for(;x<1280;x+=largo)g.fillText(s,x,704);
+      g.textAlign='center';
+    }
+  }
+  if(P!=='Pronto comenzamos')previaDesde=ahora;
+  const t=(ahora-previaDesde)%30000; /* antes del partido alterna portada, cara a cara y goleadores */
+  if(ahora<goleo||(actual&&P==='Pronto comenzamos'&&t>=20000))pantallaGoleo(g,F);
+  else if(actual&&(ahora<cara||(P==='Pronto comenzamos'&&t>=10000)))pantallaCara(g,F);
+};
 let resumenHasta=0, resumenDesde=0, pantallaVista='', desdePantalla=0;
 $('lResumen').onclick=async()=>{
   if(performance.now()<resumenHasta){resumenHasta=0;return}
@@ -1075,10 +1269,11 @@ extras=(g,ahora,F)=>{
   /* solo: en Medio tiempo y Final alterna 10 s de marcador y la lista de lo que anotó el árbitro */
   const P=$('pantalla').value; if(P!==pantallaVista){pantallaVista=P; desdePantalla=ahora}
   const enPausa=(P==='Medio tiempo'||P==='Final del partido')&&ev.length;
-  const t=(ahora-desdePantalla)%(10000+paginas*8000);
+  const t=(ahora-desdePantalla)%(20000+paginas*8000);
   let pag;
   if(ahora<resumenHasta)pag=Math.floor((ahora-resumenDesde)/8000);
-  else if(enPausa&&t>=10000)pag=Math.floor((t-10000)/8000);
+  else if(enPausa&&t>=20000)pag=Math.floor((t-20000)/8000);
+  else if(enPausa&&t>=10000){const m=P==='Final del partido'&&jugadores.find(j=>j.id==actual.mvpJugadorId); m?pantallaMVP(g,F,m):pantallaGoleo(g,F); return}
   else return;
   if(enPausa){g.fillStyle='#07140f';g.fillRect(0,0,1280,720)}else caja(g,190,100,900,540,'#07140ff5');
   g.fillStyle='#fff'; g.font='700 40px '+F; g.fillText('LO QUE PASÓ EN EL PARTIDO',640,140);
@@ -1120,6 +1315,57 @@ extras=(g,ahora,F)=>{
   ['PJ','DG','PTS'].forEach((h,i)=>texto(h,800+i*90,178,'#c6ff3d'));
   orden.forEach((e,i)=>{const y=222+i*42; texto((i+1)+'. '+e.n.toUpperCase(),500,y,'#fff',460); [e.pj,e.dg,e.pts].forEach((v,n)=>texto(v,800+n*90,y,'#fff'))});
 };
+})();
+</script>
+<script>
+/* ===== Pantalla limpia y revisión antes de empezar ===== */
+(()=>{
+const panel=document.createElement('div'); panel.className='panel';
+panel.innerHTML='<h2>Control rápido</h2><div class="g2"><button type="button" id="bLimpia" class="ancho">Pantalla limpia</button><button type="button" id="bRevisar" class="ancho">Revisar antes de empezar</button><div id="revision" class="ancho"></div></div>';
+$('qr').closest('details').parentElement.prepend(panel);
+let limpia=false;
+$('bLimpia').onclick=()=>{
+  limpia=!limpia;
+  if(limpia){$('pantalla').value=''; letrero=null; anun=null; verEst=0; tarjetaGol=null; intro=0}
+  $('bLimpia').textContent=limpia?'Volver a mostrar letreros':'Pantalla limpia';
+};
+/* se queda el marcador; se quitan los letreros, anuncios, cintillo y patrocinadores */
+const completo=extras;
+extras=(g,ahora,F)=>{ if(limpia){letrero=null; anun=null; return} completo(g,ahora,F) };
+
+$('bRevisar').onclick=()=>{
+  const camaras=Object.values(cams).filter(c=>c.video?.videoWidth);
+  const nombres=id=>$(id).value.split('\n').filter(x=>x.trim()).length;
+  const puntos=[
+    ['Cámaras conectadas: '+camaras.length,camaras.length>0],
+    ['Micrófono del narrador',!!mic?.getAudioTracks().some(t=>t.enabled&&t.readyState==='live')],
+    ['Internet',navigator.onLine],
+    ['Partido de la liga elegido',!!$('lPartido').value],
+    ['Alineación local: '+nombres('aliA')+' jugadores',nombres('aliA')>0],
+    ['Alineación visita: '+nombres('aliB')+' jugadores',nombres('aliB')>0]
+  ];
+  $('revision').innerHTML='';
+  puntos.forEach(([t,ok])=>{const d=document.createElement('div');d.textContent=(ok?'✅ ':'❌ ')+t;d.style.color=ok?'#7dff8a':'#ff6b60';$('revision').append(d)});
+};
+})();
+</script>
+<script>
+/* ===== Elegir cuántas cámaras usar ===== */
+(()=>{
+const panel=document.createElement('div'); panel.className='panel';
+panel.innerHTML='<h2>Cámaras</h2><label>¿Cuántas vas a usar? <select id="cuantas">'+[1,2,3,4,5,6].map(n=>'<option>'+n+'</option>').join('')+'</select></label>';
+$('qr').closest('details').parentElement.prepend(panel);
+const s=$('cuantas');
+try{s.value=localStorage.getItem('cuantas')||4}catch(e){s.value=4}
+function aplicar(){
+  /* una cámara ya conectada nunca se esconde */
+  for(let n=1;n<=6;n++){
+    const ver=n<=+s.value||!!cams[n]?.stream;
+    [$('c'+n),$('adm'+n)].forEach(x=>{if(x)x.style.display=ver?'':'none'});
+  }
+}
+s.onchange=()=>{try{localStorage.setItem('cuantas',s.value)}catch(e){}aplicar()};
+setInterval(aplicar,1000);
 })();
 </script>
 </body>
